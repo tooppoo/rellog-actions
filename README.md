@@ -1,6 +1,8 @@
 # rellog-actions
 
-Github Actions for [rellog](https://github.com/tooppoo/rellog)
+GitHub Actions for [rellog](https://github.com/tooppoo/rellog), compatible with the v0.2.0 managed release workflow.
+
+Install the CLI using setup, run `rellog ready RELEASE-ID --format json` against committed release artifacts, then publish using create-gh-release. The publication wrapper does not perform the readiness check itself.
 
 ## Actions
 

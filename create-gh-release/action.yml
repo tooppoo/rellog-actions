@@ -12,28 +12,12 @@ inputs:
 runs:
   using: composite
   steps:
-    # remove the version header, because action-gh-release will add it automatically as the release title.
-    - name: Strip version header from release note
+    - name: Prepare release note body
       id: note
       shell: bash
       env:
         RELEASE_ID: ${{ inputs.release-id }}
-      run: |
-        set -euo pipefail
-
-        source_file="${GITHUB_WORKSPACE}/.rellog/release-notes/${RELEASE_ID}.md"
-        if [[ ! -f "${source_file}" ]]; then
-          echo "Release note file not found: ${source_file}" >&2
-          exit 1
-        fi
-
-        out_dir="${RUNNER_TEMP}/create-release-note-action"
-        mkdir -p "${out_dir}"
-        out_file="${out_dir}/release-notes.md"
-
-        sed '/^## /d' "${source_file}" > "${out_file}"
-
-        echo "path=${out_file}" >> "${GITHUB_OUTPUT}"
+      run: bash "${GITHUB_ACTION_PATH}/prepare-note.sh"
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
