@@ -1,46 +1,54 @@
-# rellog create release note GitHub Action
+# rellog create GitHub Release Action
 
-`tooppoo/rellog/actions/create-release-note` creates a GitHub Release using a rellog-generated release note as the release body.
-It reads `.rellog/release-notes/<release-id>.md`, strips the leading version header line (the automatically generated `## <release-id>` line, since GitHub uses the tag/release name as the title already), and passes the remainder to [`softprops/action-gh-release`](https://github.com/softprops/action-gh-release) as `body_path`.
-It optionally forwards a `files` input to `softprops/action-gh-release` to attach release assets.
+`tooppoo/rellog-actions/create-gh-release` creates a GitHub Release using an existing rellog-generated release note. It reads `.rellog/release-notes/<release-id>.md` from the caller repository root, removes only the generated first-line version heading, and passes the rest unchanged to [softprops/action-gh-release](https://github.com/softprops/action-gh-release). This preserves Markdown headings, fenced code and rellog body delimiters introduced by the managed release workflow.
 
-The action is a release-creation wrapper only. It does not run `rellog ready`, `rellog prepare`, or `rellog replace`.
-It always reads the release note from the repository root (`github.workspace`); there is no working-directory option.
+This is a publication wrapper only. It does not install rellog, run `ready`, prepare or amend releases, or verify human approval or external evidence. Run a separate readiness check before publishing.
 
-## Usage
+## Usage with rellog v0.2.0
 
-Check out the caller repository before running the action so the runner has the repository's `.rellog/release-notes/` directory at the repository root.
-The calling job must grant `contents: write` permission (or supply an equivalent PAT via `GITHUB_TOKEN`), because `softprops/action-gh-release` needs it to create the release.
+Prepare and review the release before running the workflow:
+
+```sh
+rellog prepare v1.2.0 --notes notes.md --run
+rellog ready v1.2.0
+```
+
+Commit the generated release note, CHANGELOG, manifest and any record changes. Review evidence and approve publication separately. For a tag-triggered workflow:
 
 ```yaml
+on:
+  push:
+    tags:
+      - 'v*'
 permissions:
   contents: write
-
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-
-      - uses: tooppoo/rellog/actions/create-release-note@v0.0.4
+      - uses: tooppoo/rellog-actions/setup@main
         with:
-          release-id: v1.2.0
-          files: |
-            dist/*.tar.gz
-            dist/checksums.txt
+          version: v0.2.0
+      - name: Check release readiness
+        env:
+          RELEASE_ID: ${{ github.ref_name }}
+        run: rellog ready "$RELEASE_ID" --format json
+      - uses: tooppoo/rellog-actions/create-gh-release@main
+        with:
+          release-id: ${{ github.ref_name }}
+          # Optionally attach files produced by preceding build steps.
 ```
+
+The caller must grant `contents: write` to publish. If providing assets, use the `files` input after building them.
 
 ## Inputs
 
-| Input | Required | Default | Description |
-| --- | --- | --- | --- |
-| `release-id` | yes | | Release id to publish, in `vMAJOR.MINOR.PATCH` form (with optional pre-release/build metadata). Used as the release tag and to locate `.rellog/release-notes/<release-id>.md`. |
-| `files` | no | | Newline-delimited list of path globs for asset files to attach to the release. Forwarded as-is to `softprops/action-gh-release`'s `files` input. |
+| Input | Required | Description |
+| --- | --- | --- |
+| `release-id` | yes | Release ID, also used as a Git tag and to locate `.rellog/release-notes/<release-id>.md`. Must be a valid Git tag and a valid rellog release ID. |
+| `files` | no | Newline-delimited asset path globs, forwarded unchanged to softprops/action-gh-release. |
 
 ## Failure behavior
 
-The action fails before creating a release when:
-
-- `.rellog/release-notes/<release-id>.md` does not exist at the repository root.
-
-After the release note is prepared, the action delegates to `softprops/action-gh-release`. If that step fails, for example because the caller lacks `contents: write` permission or a `files` glob matches nothing unexpected, the action fails with that step's output.
+The action fails before publication if the ID is not a valid Git tag, the release note is missing, or the body cannot be written. Publication failures (e.g. insufficient permissions) are reported by softprops/action-gh-release. A readable note alone is not proof of readiness: the caller must enforce the readiness gate separately.
