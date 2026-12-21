@@ -25,5 +25,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rellog --version | grep -F 'v0.2.0'
+          version="$(rellog --version)"
+          printf '%s\n' "$version"
+          if [[ "$version" != 'rellog version 0.2.0' ]]; then
+            echo 'Expected rellog version 0.2.0' >&2
+            exit 1
+          fi
           bash tests/compatibility.sh
