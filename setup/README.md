@@ -10,7 +10,7 @@
     version: v0.2.0
 ```
 
-Omit `version` to install the latest release. The action version and CLI version are independent. Pin the CLI version for reproducible release workflows, or use `v0.1.4` for legacy entry-based releases.
+Omit `version` to install the latest release. The action version and CLI version are independent. Pin the CLI version for reproducible release workflows. The supported workflow assumes rellog v0.2.0.
 
 ## Inputs
 

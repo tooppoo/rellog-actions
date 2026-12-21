@@ -42,8 +42,6 @@ jobs:
 
 The caller must grant `contents: write` to publish. If providing assets, use the `files` input after building them.
 
-Historical entry-based notes can still be published by the wrapper. For their readiness checks, use the legacy CLI (v0.1.4); v0.2.0 requires a managed manifest.
-
 ## Inputs
 
 | Input | Required | Description |
